@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Usage: bash build.sh [theme] [size]     (no sudo)
-# themes: rainbow neon sunset ocean candy galaxy gold fire hand
+# themes: rainbow fire hand dragon
 # size:   64 to 512 (default 256)
 set -euo pipefail
 cd "$(dirname "$0")"
 THEME="${1:-rainbow}"
 SIZE="${2:-256}"
-case "$THEME" in rainbow|neon|sunset|ocean|candy|galaxy|gold|fire|hand) ;; *) echo "Unknown theme: $THEME"; exit 1;; esac
+case "$THEME" in rainbow|fire|hand|dragon) ;; *) echo "Unknown theme: $THEME"; exit 1;; esac
 [[ "$SIZE" =~ ^[0-9]+$ ]] && (( SIZE >= 64 && SIZE <= 512 )) || { echo "Size must be 64 to 512"; exit 1; }
 NAME="Zed-${THEME^}"
 

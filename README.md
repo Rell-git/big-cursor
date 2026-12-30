@@ -6,14 +6,9 @@ Big animated cursor themes for Linux: arrow, link hand, text and loading.
 | Theme | Look |
 |---|---|
 | rainbow | Black with moving rainbow edges |
-| neon | Black with green, cyan and pink glow colors |
-| sunset | Black with coral, orange and purple |
-| ocean | Black with blue and aqua |
-| candy | Black with pastel pink, violet and blue |
-| galaxy | Black with violet and deep blue |
-| gold | Black with shifting gold |
 | fire | Black with flickering flames |
 | hand | A cartoon human hand: points, taps on links, waves while loading |
+| dragon | Cyan dragon: wagging tail, breathes fire on links, flaps its wings while loading |
 
 ## Sizes
 | Size | Use |
@@ -26,10 +21,9 @@ Big animated cursor themes for Linux: arrow, link hand, text and loading.
 Any number from 64 to 512 works.
 
 ## Download
-    git clone https://github.com/YOUR_NAME/my-cursor.git
-    cd my-cursor
+    git clone https://github.com/Rell-git/big-cursor.git
+    cd big-cursor/my-cursor
 
-Or on GitHub: **Code > Download ZIP**, unzip, and open a terminal in the folder.
 
 ## Requirements
 | Distro | Command |
@@ -42,7 +36,7 @@ Or on GitHub: **Code > Download ZIP**, unzip, and open a terminal in the folder.
 Internet is needed on the first run.
 
 ## Setup
-    bash build.sh fire 256     # theme, then size
+    bash build.sh dragon 256    # theme, then size
 
 Run without `sudo`, then log out and back in.
 Applies automatically on XFCE, GNOME, KDE Plasma, Cinnamon, MATE, Budgie and Hyprland.

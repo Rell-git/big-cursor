@@ -1,17 +1,8 @@
 """Usage: python make_png.py THEME SIZE  (writes ./png and ./build.toml)"""
 import math, pathlib, sys, cairosvg
 
-THEMES = {  # add your own: "name": [hex colors]
-    "rainbow": ["ff1a1a", "ffff1a", "1aff1a", "1affff", "1a1aff", "ff1aff"],
-    "neon":    ["39ff14", "00f0ff", "ff00e6"],
-    "sunset":  ["ff5e62", "ff9966", "ffd166", "c44dff"],
-    "ocean":   ["00c6ff", "0072ff", "00ffc3"],
-    "candy":   ["ff6ec7", "a78bfa", "7dd3fc", "fde68a"],
-    "galaxy":  ["7f00ff", "e100ff", "2b5cff"],
-    "gold":    ["8a6200", "ffd700", "fff4b0"],
-}
 theme, size = sys.argv[1], int(sys.argv[2])
-colors = THEMES.get(theme)   # "fire" and "hand" are drawn separately
+colors = ["ff1a1a", "ffff1a", "1aff1a", "1affff", "1a1aff", "ff1aff"]   # rainbow
 FRAMES = 12
 OUT = pathlib.Path("png"); OUT.mkdir(exist_ok=True)
 
@@ -115,11 +106,91 @@ def draw_hand(i):
     write(f"wait-{i:02d}", f'<g transform="rotate({18*w} 12 21)">{limbs(open_hand)}'
           f'<path d="M9 13.5h6.5v4l-2 1.5H10z" fill="{SKIN}" stroke="{SKIN}" stroke-width="1.5"/></g>')
 
+# ---------- dragon: wagging tail, fire breath on links, flapping wings while loading ----------
+CYAN, DEEP, INK = "#2ee6ea", "#127f86", "#06141c"
+
+def poly(points, fill, width=0.5):
+    d = "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "Z"
+    return f'<path d="{d}" fill="{fill}" stroke="{INK}" stroke-width="{width}"/>'
+
+def bezier(p, u):
+    return tuple((1-u)**3*p[0][k] + 3*(1-u)**2*u*p[1][k] + 3*(1-u)*u*u*p[2][k] + u**3*p[3][k] for k in (0, 1))
+
+def body(path, t, thick, wag):
+    """Tapered body with back spikes; the wave grows toward the tail."""
+    pts = []
+    for n in range(61):
+        u = n / 60
+        x, y = bezier(path, u)
+        s = wag * u * u * math.sin(2 * math.pi * t - u * 4)
+        pts.append((x - s * 0.7, y + s * 0.7, thick * (1 - u) + 0.55))
+    out = ""
+    for n in range(6, 52, 8):
+        (x, y, r), (nx, ny, _) = pts[n], pts[n + 3]
+        dx, dy = nx - x, ny - y
+        k = math.hypot(dx, dy) or 1
+        px, py = dy / k, -dx / k   # points out of the back
+        out += poly([(x, y), (x + px * (r + 1.5) + dx * 0.5, y + py * (r + 1.5) + dy * 0.5), (nx, ny)], DEEP, 0.3)
+    out += "".join(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r+0.3:.2f}" fill="{INK}"/>' for x, y, r in pts)
+    out += "".join(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="{CYAN}"/>' for x, y, r in pts)
+    (x, y, _), (bx, by, _) = pts[-1], pts[-6]
+    k = math.hypot(x - bx, y - by) or 1
+    dx, dy = (x - bx) / k, (y - by) / k
+    return out + poly([(x + dx * 2.2, y + dy * 2.2), (x - dy * 1.3, y + dx * 1.3), (x + dy * 1.3, y - dx * 1.3)], CYAN, 0.3)
+
+def head(x, y, scale=1.0, jaw=0.0):
+    """Head seen from the side; (x, y) is the snout tip, facing up-left."""
+    shapes = poly([(5, -1.6), (11.5, -4.2), (7.5, -0.6)], DEEP) + poly([(5.5, 1.6), (11, 4.4), (6.5, 2.8)], DEEP)
+    shapes += poly([(0.4, 0.3 + jaw), (4.5, 1 + jaw * 0.5), (7, 2.6), (3.5, 2.2 + jaw)], DEEP)   # lower jaw
+    shapes += poly([(0, 0), (2.8, -1.5), (5.6, -2.6), (8, -1), (7.6, 2), (4.5, 1)], CYAN)
+    shapes += f'<circle cx="4.7" cy="-0.9" r="0.75" fill="{INK}"/><circle cx="4.5" cy="-1.1" r="0.28" fill="#fff"/>'
+    return f'<g transform="translate({x} {y}) rotate(45) scale({scale})">{shapes}</g>'
+
+def wing(x, y, angle, mirror=1, scale=1.0):
+    shape = [(0, 0), (3, -5), (9.5, -7), (8.2, -3.6), (9, -1), (6.4, -1.8), (6.2, 1.2), (3.8, -0.4), (2.4, 2)]
+    bones = "".join(f'<path d="M0 0L{a} {b}" stroke="{CYAN}" stroke-width="0.6"/>' for a, b in ((9.5, -7), (9, -1), (6.2, 1.2)))
+    return (f'<g transform="translate({x} {y}) scale({mirror * scale} {scale}) rotate({angle:.1f})">'
+            f'{poly(shape, DEEP)}{bones}</g>')
+
+def draw_dragon(i):
+    t = i / FRAMES
+    w = math.sin(2 * math.pi * t)
+
+    # arrow: snout is the click point, tail wags
+    path = [(6.5, 7), (15, 9), (6, 18), (18, 18.5)]
+    write(f"pointer-{i:02d}", wing(10, 10.5, -8 + 14 * w, scale=0.85) + body(path, t, 2.1, 3) + head(2, 2))
+
+    # link: flames shoot from the mouth, the flame tip is the click point
+    fire = ""
+    for color, k in (("#e11d00", 1.0), ("#ff7a00", 0.7), ("#ffe14a", 0.4)):
+        j = 0.7 * math.sin(4 * math.pi * t + k * 5)   # flicker
+        side = [(10, 10), (10 - 2 * k, 10 + k), (7, 7 + 4.5 * k + j), (6, 6 + 1.5 * k), (3.5, 3.5 + 3.5 * k - j), (2, 2)]
+        other = [(y, x) for x, y in reversed(side[1:-1])]
+        fire += poly(side + other, color, 0)
+    tail = [(14, 14.5), (21, 15), (14, 21), (21, 21)]
+    write(f"hand-{i:02d}", fire + body(tail, t, 1.8, 1.6) + head(9.6, 9.6, 0.85, jaw=1.6))
+
+    # loading: front view, both wings flapping, tail swinging
+    flap = 22 * w - 4
+    swing = 3.5 * w
+    front = wing(10.5, 12, flap, -1, 0.9) + wing(13.5, 12, flap, 1, 0.9)
+    front += (f'<path d="M12 15C12 19 {12+swing} 19 {12+swing*1.4:.2f} 22" stroke="{INK}" stroke-width="2.6"/>'
+              f'<path d="M12 15C12 19 {12+swing} 19 {12+swing*1.4:.2f} 22" stroke="{CYAN}" stroke-width="1.8"/>')
+    front += f'<ellipse cx="12" cy="13" rx="2.6" ry="4" fill="{CYAN}" stroke="{INK}" stroke-width="0.5"/>'
+    front += poly([(10.5, 6), (8, 2.5), (11.5, 5)], DEEP) + poly([(13.5, 6), (16, 2.5), (12.5, 5)], DEEP)
+    front += poly([(12, 11), (9.3, 7.5), (10.2, 4.8), (13.8, 4.8), (14.7, 7.5)], CYAN)
+    front += f'<circle cx="10.8" cy="7" r="0.6" fill="{INK}"/><circle cx="13.2" cy="7" r="0.6" fill="{INK}"/>'
+    write(f"wait-{i:02d}", front)
+
+    write(f"text-{i:02d}", f'<path d="{TEXT}" stroke="{INK}" stroke-width="3.8"/><path d="{TEXT}" stroke="{CYAN}" stroke-width="2"/>')
+
 for i in range(FRAMES):
     if theme == "fire":
         draw_fire(i); continue
     if theme == "hand":
         draw_hand(i); continue
+    if theme == "dragon":
+        draw_dragon(i); continue
     s = i / FRAMES
     save(f"pointer-{i:02d}", s, f'<path d="{POINTER}" fill="black" stroke="url(#g)" stroke-width="1.8"/>')
     save(f"hand-{i:02d}", s, line(HAND, 4))
@@ -129,8 +200,8 @@ for i in range(FRAMES):
 title = f"Zed-{theme.title()}"
 toml = f'''[theme]
 name = "{title}"
-comment = "Big black {theme} cursor"
-website = "https://github.com/YOUR_NAME/my-cursor"
+comment = "Big {theme} cursor"
+website = "https://github.com/Rell-git/big-cursor"
 
 [config]
 bitmaps_dir = "png"
@@ -150,6 +221,8 @@ for name, x11, x, y, links in [
 ]:
     if theme == "hand" and name in ("pointer", "hand"):
         x, y = fingertip()
+    if theme == "dragon" and name in ("pointer", "hand"):
+        x, y = 21, 21   # (2, 2) on the 24 grid
     if theme == "fire":   # follow the shrunken shape
         x, y = round((1.5 + x * 24 / 256 * 0.72) * 256 / 24), round((6 + y * 24 / 256 * 0.72) * 256 / 24)
     toml += f'''
