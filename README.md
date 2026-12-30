@@ -35,7 +35,7 @@ Any number from 64 to 512 works.
 
 Internet is needed on the first run.
 
-## Setup
+## Setup 
     bash build.sh dragon 256    # theme, then size
 
 Run without `sudo`, then log out and back in.
