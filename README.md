@@ -22,7 +22,7 @@ Any number from 64 to 512 works.
 
 ## Download
     git clone https://github.com/Rell-git/big-cursor.git
-    cd big-cursor/my-cursor
+    cd big-cursor
 
 
 ## Requirements
