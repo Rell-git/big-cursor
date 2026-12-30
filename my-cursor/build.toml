@@ -1,0 +1,41 @@
+[theme]
+name = "Zed-Rainbow"
+comment = "Big black rainbow cursor theme"
+website = "https://github.com/YOUR_NAME/my-cursor"
+
+[config]
+bitmaps_dir = "png"
+out_dir = "dist"
+platforms = ["x11"]
+
+[cursors.fallback_settings]
+x11_delay = 50
+x11_sizes = [64, 96, 128]
+
+[cursors.pointer]
+png = "pointer-*.png"
+x_hotspot = 43
+y_hotspot = 43
+x11_name = "left_ptr"
+x11_symlinks = ["default", "arrow", "top_left_arrow"]
+
+[cursors.hand]
+png = "hand-*.png"
+x_hotspot = 85
+y_hotspot = 22
+x11_name = "hand2"
+x11_symlinks = ["pointer", "hand1", "pointing_hand"]
+
+[cursors.text]
+png = "text-*.png"
+x_hotspot = 128
+y_hotspot = 128
+x11_name = "xterm"
+x11_symlinks = ["text", "ibeam"]
+
+[cursors.wait]
+png = "wait-*.png"
+x_hotspot = 128
+y_hotspot = 128
+x11_name = "watch"
+x11_symlinks = ["wait"]
