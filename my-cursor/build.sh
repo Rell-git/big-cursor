@@ -1,28 +1,60 @@
 #!/usr/bin/env bash
-# Usage: ./build.sh                  build into ./dist
-#        ./build.sh --install [size] build and install (size: 64, 96 or 128)
+# Usage: bash build.sh [theme] [size]     (no sudo)
+# themes: rainbow neon sunset ocean candy galaxy gold fire hand
+# size:   64 to 512 (default 256)
 set -euo pipefail
 cd "$(dirname "$0")"
-THEME=Zed-Rainbow
-SIZE="${2:-128}"
+THEME="${1:-rainbow}"
+SIZE="${2:-256}"
+case "$THEME" in rainbow|neon|sunset|ocean|candy|galaxy|gold|fire|hand) ;; *) echo "Unknown theme: $THEME"; exit 1;; esac
+[[ "$SIZE" =~ ^[0-9]+$ ]] && (( SIZE >= 64 && SIZE <= 512 )) || { echo "Size must be 64 to 512"; exit 1; }
+NAME="Zed-${THEME^}"
 
-[ -d .venv ] || python3 -m venv .venv
+deps() {
+  echo "Missing Python or Cairo. Install them first:"
+  echo "  Debian/Ubuntu/Kali/Mint: sudo apt install python3 python3-venv libcairo2"
+  echo "  Fedora:                  sudo dnf install python3 cairo"
+  echo "  Arch/Manjaro:            sudo pacman -S python cairo"
+  echo "  openSUSE:                sudo zypper install python3 libcairo2"
+  exit 1
+}
+command -v python3 >/dev/null || deps
+[ -x .venv/bin/pip ] || { rm -rf .venv; python3 -m venv .venv || deps; }
 source .venv/bin/activate
 pip install -q clickgen cairosvg
+python -c "import cairosvg" 2>/dev/null || deps
 
 rm -rf png dist
-python make_png.py
-ctgen build.toml
+python make_png.py "$THEME" "$SIZE"
+ctgen build.toml > /dev/null
+mkdir -p ~/.icons
+rm -rf ~/.icons/"$NAME"
+cp -r "dist/$NAME" ~/.icons/
 
-if [ "${1:-}" = "--install" ]; then
-  mkdir -p ~/.icons
-  rm -rf ~/.icons/$THEME
-  cp -r dist/$THEME ~/.icons/
-  if command -v xfconf-query >/dev/null; then   # Kali default desktop (XFCE)
-    xfconf-query -c xsettings -p /Gtk/CursorThemeName -n -t string -s "$THEME"
-    xfconf-query -c xsettings -p /Gtk/CursorThemeSize -n -t int -s "$SIZE"
-    echo "Applied $THEME at size $SIZE. Log out and back in."
-  else
-    echo "Installed. Select $THEME in your cursor settings."
-  fi
+# Apply to whichever desktop is running
+DE="${XDG_CURRENT_DESKTOP:-}"
+if command -v xrdb >/dev/null && [ -n "${DISPLAY:-}" ]; then
+  printf 'Xcursor.theme: %s\nXcursor.size: %s\n' "$NAME" "$SIZE" | xrdb -merge
 fi
+case "$DE" in
+  *XFCE*)
+    xfconf-query -c xsettings -p /Gtk/CursorThemeSize -n -t int -s "$SIZE"
+    xfconf-query -c xsettings -p /Gtk/CursorThemeName -n -t string -s default; sleep 1
+    xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "$NAME" ;;
+  *GNOME*|*Unity*|*Budgie*)
+    gsettings set org.gnome.desktop.interface cursor-theme "$NAME"
+    gsettings set org.gnome.desktop.interface cursor-size "$SIZE" ;;
+  *Cinnamon*)
+    gsettings set org.cinnamon.desktop.interface cursor-theme "$NAME"
+    gsettings set org.cinnamon.desktop.interface cursor-size "$SIZE" ;;
+  *MATE*)
+    gsettings set org.mate.peripherals-mouse cursor-theme "$NAME"
+    gsettings set org.mate.peripherals-mouse cursor-size "$SIZE" ;;
+  *KDE*)
+    plasma-apply-cursortheme "$NAME" --size "$SIZE" ;;
+  *Hyprland*)
+    hyprctl setcursor "$NAME" "$SIZE" ;;
+  *)
+    echo "Desktop not detected. Choose $NAME (size $SIZE) in your settings." ;;
+esac
+echo "Installed $NAME at size $SIZE. Log out and back in."
