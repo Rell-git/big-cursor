@@ -22,7 +22,7 @@ Any number from 64 to 512 works.
 
 ## Download
     git clone https://github.com/Rell-git/big-cursor.git
-    cd big-cursor
+    cd big-cursor/my-cursor
 
 
 ## Requirements
@@ -35,7 +35,7 @@ Any number from 64 to 512 works.
 
 Internet is needed on the first run.
 
-## Setup 
+## Setup
     bash build.sh dragon 256    # theme, then size
 
 Run without `sudo`, then log out and back in.
@@ -51,4 +51,4 @@ Select the default cursor in settings, then `rm -rf ~/.icons/Zed-*`.
 ## Notes
 Tested by building only; desktop behavior varies by distro and compositor.
 Other cursors (resize, etc.) come from your system theme.
-Arrow, hand, text and loader shapes from [Lucide](https://lucide.dev) (ISC license).
+Arrow, hand, text and loader shapes from [Lucide](https://lucide.dev) (ISC license). >_
