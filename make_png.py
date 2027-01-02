@@ -233,4 +233,6 @@ y_hotspot = {y * size // 256}
 x11_name = "{x11}"
 x11_symlinks = {links}
 '''
+import extras
+toml += extras.build(globals())
 pathlib.Path("build.toml").write_text(toml)

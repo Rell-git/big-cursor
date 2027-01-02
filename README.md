@@ -1,6 +1,9 @@
 # Zed cursors
 
-Big animated cursor themes for Linux: arrow, link hand, text and loading.
+Big animated cursor themes for Linux, plus a box cursor that holds your own picture.
+
+![dragon preview](assets/dragon-preview.gif)
+![fire and hand preview](assets/fire-hand-preview.gif)
 
 ## Themes
 | Theme | Look |
@@ -22,8 +25,9 @@ Any number from 64 to 512 works.
 
 ## Download
     git clone https://github.com/Rell-git/big-cursor.git
-    cd big-cursor/my-cursor
+    cd big-cursor
 
+Already cloned? Run `cd big-cursor && git pull`.
 
 ## Requirements
 | Distro | Command |
@@ -42,6 +46,18 @@ Run without `sudo`, then log out and back in.
 Applies automatically on XFCE, GNOME, KDE Plasma, Cinnamon, MATE, Budgie and Hyprland.
 On other desktops, select the theme in your cursor settings (window managers: set `XCURSOR_THEME` and `XCURSOR_SIZE`).
 
+## Box cursor (your own picture)
+    bash box.sh ~/Pictures/photo.png 192    # picture, then size
+    bash box.sh                             # pick or type the path
+
+Works with png, jpg, webp and animated gif. A small arrow sits on the top-left and
+becomes a pointing hand over links. Size is 64 to 512 (default 192).
+
+## Included cursors
+Themes: arrow, link, text, loading, busy, help, move, resize (all directions), grab,
+dragging, copy, link drop, not allowed and crosshair.
+Box cursor: arrow and link only; the rest come from the system theme.
+
 ## Change theme or size
 Run the command again with new values.
 
@@ -50,5 +66,5 @@ Select the default cursor in settings, then `rm -rf ~/.icons/Zed-*`.
 
 ## Notes
 Tested by building only; desktop behavior varies by distro and compositor.
-Other cursors (resize, etc.) come from your system theme.
+Any other cursor comes from your system theme.
 Arrow, hand, text and loader shapes from [Lucide](https://lucide.dev) (ISC license). >_

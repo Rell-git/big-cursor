@@ -27,6 +27,8 @@ python -c "import cairosvg" 2>/dev/null || deps
 rm -rf png dist
 python make_png.py "$THEME" "$SIZE"
 ctgen build.toml > /dev/null
+# anything still missing comes from the system theme instead of disappearing
+printf '[Icon Theme]\nName=%s\nInherits=Adwaita\n' "$NAME" > "dist/$NAME/index.theme"
 mkdir -p ~/.icons
 rm -rf ~/.icons/"$NAME"
 cp -r "dist/$NAME" ~/.icons/

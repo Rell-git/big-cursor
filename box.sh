@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Box cursor: your own picture in a box, with a small arrow on the top-left.
+# Box cursor: your own picture in a box, with a small arrow on the top-left
+# that turns into a pointing hand over links.
 # Usage: bash box.sh [image] [size]     (no sudo)
 #   image: png, jpg, webp or gif (gif stays animated). Leave it out to pick one.
 #   size:  64 to 512 (default 192)
@@ -28,7 +29,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 python - "$IMG" "$SIZE" <<'PY'
-import sys
+import math, sys
 from PIL import Image, ImageDraw, ImageOps, ImageSequence
 
 path, size = sys.argv[1], int(sys.argv[2])
@@ -37,6 +38,26 @@ line = S // 50
 tip = line                                     # arrow tip = click point
 source = Image.open(path)
 frames = []
+
+def arrow(draw):
+    a = S * 0.28
+    points = [(tip + x * a, tip + y * a) for x, y in ((0, 0), (0, 1), (0.28, 0.74), (0.72, 0.68))]
+    draw.line(points + points[:2], fill="white", width=line * 2, joint="curve")
+    draw.polygon(points, fill="black")
+
+def pointing_hand(draw):
+    a, turn = S * 0.42, math.radians(35)       # fingertip is (0, 0), tilted to the top-left
+    def at(x, y):
+        return (tip + (x * math.cos(turn) + y * math.sin(turn)) * a,
+                tip + (-x * math.sin(turn) + y * math.cos(turn)) * a)
+    parts = [(0, .08, 0, .66, .16), (.16, .48, .16, .70, .15), (.31, .52, .31, .73, .15),
+             (.45, .57, .43, .76, .14), (.06, .77, .34, .77, .30), (.01, .82, -.19, .60, .15)]
+    for edge, color in ((line, "black"), (0, "white")):     # outline first, then fill
+        for x1, y1, x2, y2, w in parts:
+            p, q, r = at(x1, y1), at(x2, y2), w * a / 2 + edge
+            draw.line([p, q], fill=color, width=int(2 * r))
+            for cx, cy in (p, q):
+                draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
 for n, frame in enumerate(ImageSequence.Iterator(source)):
     if n == 60:
         break
@@ -48,15 +69,14 @@ for n, frame in enumerate(ImageSequence.Iterator(source)):
     pic = ImageOps.contain(pic, (S - start - line * 6,) * 2, Image.LANCZOS)   # whole image, no cropping
     mid = (start + S) // 2
     canvas.alpha_composite(pic, (mid - pic.width // 2, mid - pic.height // 2))
-    a = S * 0.28                               # arrow length
-    arrow = [(tip + x * a, tip + y * a) for x, y in ((0, 0), (0, 1), (0.28, 0.74), (0.72, 0.68))]
-    draw.line(arrow + arrow[:2], fill="white", width=line * 2, joint="curve")
-    draw.polygon(arrow, fill="black")
-    canvas.resize((size, size), Image.LANCZOS).save(f"box-{n:02d}.png")
+    for name, pointer in (("box", arrow), ("link", pointing_hand)):
+        art = canvas.copy()
+        pointer(ImageDraw.Draw(art))
+        art.resize((size, size), Image.LANCZOS).save(f"{name}-{n:02d}.png")
     frames.append(source.info.get("duration") or 100)
 
 hot = round(tip / 4)
-png = "box-*.png" if len(frames) > 1 else "box-00.png"
+suffix = "*" if len(frames) > 1 else "00"
 delay = max(20, sum(frames) // len(frames))
 toml = f'''[theme]
 name = "Zed-Box"
@@ -72,11 +92,11 @@ platforms = ["x11"]
 x11_sizes = [{size}]
 x11_delay = {delay}
 '''
-for name, links in (("left_ptr", ["default", "arrow", "top_left_arrow"]),
-                    ("hand2", ["pointer", "hand1", "pointing_hand"])):
+for name, image, links in (("left_ptr", "box", ["default", "arrow", "top_left_arrow"]),
+                           ("hand2", "link", ["pointer", "hand1", "pointing_hand"])):
     toml += f'''
 [cursors.{name}]
-png = "{png}"
+png = "{image}-{suffix}.png"
 x_hotspot = {hot}
 y_hotspot = {hot}
 x11_name = "{name}"
