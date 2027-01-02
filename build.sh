@@ -25,7 +25,11 @@ pip install -q clickgen cairosvg
 python -c "import cairosvg" 2>/dev/null || deps
 
 rm -rf png dist
-python make_png.py "$THEME" "$SIZE"
+if [ "$THEME" = dragon ]; then
+  python dragon.py "$SIZE"     # new SVG set
+else
+  python make_png.py "$THEME" "$SIZE"
+fi
 ctgen build.toml > /dev/null
 # anything still missing comes from the system theme instead of disappearing
 printf '[Icon Theme]\nName=%s\nInherits=Adwaita\n' "$NAME" > "dist/$NAME/index.theme"
